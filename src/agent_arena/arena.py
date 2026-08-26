@@ -16,6 +16,7 @@ from agent_arena.agents import (
     DeterministicStrategy,
     GreedyStrategy,
     LocalSearchStrategy,
+    VisibleSolution,
     build_request,
     validate_response,
 )
@@ -52,6 +53,7 @@ class RunManifest(StrictModel):
     rounds: int = Field(ge=1, le=10_000)
     seed: int = Field(ge=0)
     mode: ArenaMode
+    board_access: bool
     verifier_feedback: bool
     agents: tuple[AgentSpec, ...] = Field(min_length=1)
 
@@ -129,6 +131,7 @@ def build_manifest(
     rounds: int = 10,
     seed: int = 0,
     mode: ArenaMode = ArenaMode.SHARED,
+    board_access: bool = True,
     verifier_feedback: bool = True,
 ) -> RunManifest:
     draft = {
@@ -137,6 +140,7 @@ def build_manifest(
         "rounds": rounds,
         "seed": seed,
         "mode": mode,
+        "board_access": board_access,
         "verifier_feedback": verifier_feedback,
         "agents": [agent.model_dump(mode="json") for agent in agents],
     }
@@ -393,13 +397,22 @@ class ArenaEngine:
         manifest: RunManifest,
         actions: tuple[AgentAction, ...],
     ) -> ArenaView:
-        solutions = tuple(
+        if not manifest.board_access:
+            return ArenaView()
+        solution_records = tuple(
             self.store.get_solution(action.solution_id)
             for action in actions
             if action.solution_id is not None
         )
+        solutions = tuple(
+            VisibleSolution.from_record(
+                record,
+                include_verdict=manifest.verifier_feedback,
+            )
+            for record in solution_records
+        )
         posts = tuple(self.store.get_post(action.post_id) for action in actions)
-        leaderboard = _leaderboard(solutions) if manifest.verifier_feedback else ()
+        leaderboard = _leaderboard(solution_records) if manifest.verifier_feedback else ()
         return ArenaView(solutions=solutions, posts=posts, leaderboard=leaderboard)
 
     def _actions(self, run_id: str) -> tuple[AgentAction, ...]:

@@ -204,3 +204,8 @@ def test_verifier_feedback_can_be_hidden_without_hiding_shared_solutions(
     second_round = [action for action in result.actions if action.round_number == 2]
     assert all(action.request.view.solutions for action in second_round)
     assert all(not action.request.view.leaderboard for action in second_round)
+    assert all(
+        solution.verdict is None
+        for action in second_round
+        for solution in action.request.view.solutions
+    )

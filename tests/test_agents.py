@@ -13,6 +13,7 @@ from agent_arena.agents import (
     GreedyStrategy,
     LocalSearchStrategy,
     ProviderAgent,
+    VisibleSolution,
     build_request,
 )
 from agent_arena.canonical import content_id
@@ -88,7 +89,9 @@ def test_collaborator_cites_parent_without_mutating_it(tmp_path: Path) -> None:
         )
         original_parent = parent.model_copy(deep=True)
         view = ArenaView(
-            solutions=store.solutions(problem.problem_id),
+            solutions=tuple(
+                VisibleSolution.from_record(item) for item in store.solutions(problem.problem_id)
+            ),
             posts=store.posts(),
             leaderboard=store.leaderboard(problem.problem_id),
         )
