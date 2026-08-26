@@ -246,6 +246,14 @@ class ArenaStore:
             verdict=VerificationVerdict.model_validate_json(row["verdict_json"]),
         )
 
+    def solutions(self, problem_id: str) -> tuple[SolutionRecord, ...]:
+        rows = self.connection.execute(
+            "SELECT solution_id FROM solutions WHERE problem_id = ? "
+            "ORDER BY round_number, solution_id",
+            (problem_id,),
+        ).fetchall()
+        return tuple(self.get_solution(row["solution_id"]) for row in rows)
+
     def post_message(
         self,
         *,
@@ -307,6 +315,18 @@ class ArenaStore:
             parent_post_id=row["parent_post_id"],
             cited_solution_ids=tuple(json.loads(row["cited_solution_ids_json"])),
         )
+
+    def posts(self, through_round: int | None = None) -> tuple[DiscussionPost, ...]:
+        if through_round is None:
+            rows = self.connection.execute(
+                "SELECT post_id FROM posts ORDER BY round_number, post_id"
+            ).fetchall()
+        else:
+            rows = self.connection.execute(
+                "SELECT post_id FROM posts WHERE round_number <= ? ORDER BY round_number, post_id",
+                (through_round,),
+            ).fetchall()
+        return tuple(self.get_post(row["post_id"]) for row in rows)
 
     def leaderboard(self, problem_id: str, limit: int = 20) -> tuple[LeaderboardEntry, ...]:
         rows = self.connection.execute(
