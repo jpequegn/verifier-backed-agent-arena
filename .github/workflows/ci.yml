@@ -18,8 +18,5 @@ jobs:
           enable-cache: true
       - run: uv python install 3.12
       - run: uv sync --frozen --all-groups --no-editable
-      - run: uv run --no-sync ruff format --check .
-      - run: uv run --no-sync ruff check .
-      - run: uv run --no-sync mypy
-      - run: uv run --no-sync pytest --cov --cov-report=term-missing
-      - run: uv build
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync agent-arena-release-check

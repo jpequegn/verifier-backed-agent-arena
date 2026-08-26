@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Verifier-backed agent scheduling experiment dashboard">
+    <title>Verifier-Backed Agent Arena</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Local experiment console</p>
+        <h1>Verifier-Backed Agent Arena</h1>
+      </div>
+      <div class="run-meta">
+        <span id="health" class="status">Loading</span>
+        <code id="run-id">run pending</code>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Arena views">
+      <button class="tab active" type="button" data-target="overview">Overview</button>
+      <button class="tab" type="button" data-target="solutions">Solutions</button>
+      <button class="tab" type="button" data-target="trace">Verifier trace</button>
+      <button class="tab" type="button" data-target="collaboration">Collaboration</button>
+      <button class="tab" type="button" data-target="experiments">Experiments</button>
+    </nav>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <main>
+      <section id="overview" class="panel active" aria-labelledby="overview-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Current run</p>
+            <h2 id="overview-heading">Verified performance</h2>
+          </div>
+          <p id="result-id" class="muted"></p>
+        </div>
+        <div id="metrics" class="metric-strip"></div>
+
+        <div class="split-layout">
+          <section class="subsection" aria-labelledby="rounds-heading">
+            <div class="subsection-heading">
+              <h3 id="rounds-heading">Round progression</h3>
+              <span id="round-count" class="muted"></span>
+            </div>
+            <div id="rounds" class="round-grid"></div>
+          </section>
+          <section class="subsection" aria-labelledby="budgets-heading">
+            <div class="subsection-heading">
+              <h3 id="budgets-heading">Agent budgets</h3>
+              <span class="muted">Cumulative</span>
+            </div>
+            <div id="agents" class="agent-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="solutions" class="panel" aria-labelledby="solutions-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Verifier-ranked</p>
+            <h2 id="solutions-heading">Solution leaderboard</h2>
+          </div>
+          <span id="solution-count" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Rank</th><th>Agent</th><th>Round</th><th>Score</th><th>Makespan</th><th>Idle</th><th>Spread</th><th>Attribution</th></tr>
+            </thead>
+            <tbody id="solution-rows"></tbody>
+          </table>
+        </div>
+        <aside id="solution-detail" class="detail" aria-live="polite"></aside>
+      </section>
+
+      <section id="trace" class="panel" aria-labelledby="trace-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Repository-owned checks</p>
+            <h2 id="trace-heading">Execution verdicts</h2>
+          </div>
+          <span class="legend"><i class="dot valid"></i> valid <i class="dot invalid"></i> rejected</span>
+        </div>
+        <div id="traces" class="trace-list"></div>
+      </section>
+
+      <section id="collaboration" class="panel" aria-labelledby="collaboration-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Immutable provenance</p>
+            <h2 id="collaboration-heading">Borrowing and citations</h2>
+          </div>
+          <span id="collaboration-count" class="muted"></span>
+        </div>
+        <div id="collaboration-list" class="collaboration-list"></div>
+      </section>
+
+      <section id="experiments" class="panel" aria-labelledby="experiments-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Controlled comparison</p>
+            <h2 id="experiments-heading">Environment ablations</h2>
+          </div>
+          <span id="shared-lift" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Variant</th><th>Mean best score</th><th>95% interval</th><th>Valid rate</th><th>Tokens / improvement</th><th>Borrowing</th><th>Diversity</th></tr>
+            </thead>
+            <tbody id="experiment-rows"></tbody>
+          </table>
+        </div>
+        <div id="ablations" class="ablation-list"></div>
+      </section>
+    </main>
+  </body>
+</html>

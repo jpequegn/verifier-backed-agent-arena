@@ -11,16 +11,21 @@ requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [{ name = "Julien Pequegnot" }]
 dependencies = [
+  "fastapi>=0.116,<1",
   "pydantic>=2.11,<3",
   "typer>=0.16,<1",
+  "uvicorn>=0.35,<1",
 ]
 
 [project.scripts]
 agent-arena = "agent_arena.cli:app"
+agent-arena-release-check = "agent_arena.release:main"
 
 [dependency-groups]
 dev = [
+  "httpx>=0.28,<1",
   "mypy>=1.17,<2",
+  "playwright>=1.55,<2",
   "pytest>=8.4,<10",
   "pytest-cov>=6.2,<8",
   "ruff>=0.12,<1",
@@ -32,11 +37,15 @@ packages = ["src/agent_arena"]
 [tool.pytest.ini_options]
 addopts = "--strict-config --strict-markers -q"
 testpaths = ["tests"]
+markers = ["browser: exercises the installed dashboard in a real Chromium browser"]
 
 [tool.coverage.run]
 branch = true
 source = ["agent_arena"]
-omit = ["*/agent_arena/__main__.py"]
+omit = [
+  "*/agent_arena/__main__.py",
+  "*/agent_arena/* *.py",
+]
 
 [tool.coverage.report]
 fail_under = 85
