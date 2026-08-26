@@ -1,0 +1,14 @@
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/*
+!dist/.gitignore
+.DS_Store
+arena-output/
+*.db
+*.sqlite
