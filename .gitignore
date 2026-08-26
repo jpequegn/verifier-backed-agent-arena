@@ -2,6 +2,7 @@
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.playwright-cli/
 .venv/
 __pycache__/
 *.py[cod]
@@ -10,5 +11,6 @@ dist/*
 !dist/.gitignore
 .DS_Store
 arena-output/
+output/
 *.db
 *.sqlite
