@@ -4,7 +4,7 @@ import json
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import Field
 
@@ -111,6 +111,15 @@ class ArenaStore:
                 manifest_id TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 UNIQUE(run_id, round_number, state)
+            );
+            CREATE TABLE IF NOT EXISTS agent_actions (
+                action_id TEXT PRIMARY KEY,
+                run_id TEXT NOT NULL,
+                round_number INTEGER NOT NULL,
+                agent_id TEXT NOT NULL,
+                action_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(run_id, round_number, agent_id)
             );
             CREATE TABLE IF NOT EXISTS idempotency (
                 idempotency_key TEXT PRIMARY KEY,
@@ -390,6 +399,72 @@ class ArenaStore:
             round_number=row["round_number"],
             state=row["state"],
             manifest_id=row["manifest_id"],
+        )
+
+    def rounds(self, run_id: str) -> tuple[RoundRecord, ...]:
+        rows = self.connection.execute(
+            "SELECT record_id FROM round_records WHERE run_id = ? ORDER BY round_number, state",
+            (run_id,),
+        ).fetchall()
+        return tuple(self.get_round(row["record_id"]) for row in rows)
+
+    def record_agent_action(
+        self,
+        *,
+        action_id: str,
+        run_id: str,
+        round_number: int,
+        agent_id: str,
+        action: dict[str, object],
+        idempotency_key: str,
+    ) -> str:
+        request_hash = content_id(action)
+        existing = self._idempotent(idempotency_key, "record_agent_action", request_hash)
+        if existing:
+            return existing
+        if action_id != request_hash:
+            raise StateConflict("action ID does not match action content")
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO agent_actions VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    action_id,
+                    run_id,
+                    round_number,
+                    agent_id,
+                    canonical_json(action),
+                    _now(),
+                ),
+            )
+            self._remember(
+                idempotency_key,
+                "record_agent_action",
+                request_hash,
+                action_id,
+            )
+            self._audit(
+                "agent.acted",
+                agent_id,
+                {
+                    "action_id": action_id,
+                    "run_id": run_id,
+                    "round_number": round_number,
+                },
+            )
+        return action_id
+
+    def agent_actions(self, run_id: str) -> tuple[dict[str, object], ...]:
+        rows = self.connection.execute(
+            "SELECT action_id, action_json FROM agent_actions WHERE run_id = ? "
+            "ORDER BY round_number, action_id",
+            (run_id,),
+        ).fetchall()
+        return tuple(
+            {
+                **cast(dict[str, object], json.loads(row["action_json"])),
+                "action_id": row["action_id"],
+            }
+            for row in rows
         )
 
     def audit_events(self) -> tuple[dict[str, object], ...]:
