@@ -8,7 +8,7 @@ from agent_arena.canonical import canonical_json, content_id
 from agent_arena.contracts import Assignment, Schedule, SchedulingProblem, StrictModel
 from agent_arena.fixtures import duration_on
 from agent_arena.state import DiscussionPost, LeaderboardEntry, SolutionRecord
-from agent_arena.verifier import verify
+from agent_arena.verifier import VerificationVerdict, verify
 
 
 class AgentBudget(StrictModel):
@@ -16,8 +16,35 @@ class AgentBudget(StrictModel):
     action_limit: int = Field(ge=0)
 
 
+class VisibleSolution(StrictModel):
+    solution_id: str
+    problem_id: str
+    agent_id: str
+    round_number: int
+    parent_solution_id: str | None
+    schedule: Schedule
+    verdict: VerificationVerdict | None
+
+    @classmethod
+    def from_record(
+        cls,
+        record: SolutionRecord,
+        *,
+        include_verdict: bool = True,
+    ) -> Self:
+        return cls(
+            solution_id=record.solution_id,
+            problem_id=record.problem_id,
+            agent_id=record.agent_id,
+            round_number=record.round_number,
+            parent_solution_id=record.parent_solution_id,
+            schedule=record.schedule,
+            verdict=record.verdict if include_verdict else None,
+        )
+
+
 class ArenaView(StrictModel):
-    solutions: tuple[SolutionRecord, ...] = ()
+    solutions: tuple[VisibleSolution, ...] = ()
     posts: tuple[DiscussionPost, ...] = ()
     leaderboard: tuple[LeaderboardEntry, ...] = ()
 
@@ -199,7 +226,7 @@ def _schedule(
     return Schedule.model_validate({**draft, "schedule_id": content_id(draft)})
 
 
-def _best_visible(request: AgentRequest) -> SolutionRecord | None:
+def _best_visible(request: AgentRequest) -> VisibleSolution | None:
     if not request.view.leaderboard:
         return None
     best_id = request.view.leaderboard[0].solution_id
